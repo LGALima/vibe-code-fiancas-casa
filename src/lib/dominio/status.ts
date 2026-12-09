@@ -88,15 +88,27 @@ export function resumirPendentes(lancamentos: readonly ParaConfirmar[], hoje: st
  * Soma ganhos e gastos de uma lista (ex.: o que sobrou depois dos filtros).
  * Cada lançamento entra pelo valor real, se houver; senão pela estimativa.
  */
+export type TotalTipo = {
+  /** Tudo o que se espera: o real, se houver; senão a estimativa (como o "Previsto" do ciclo). */
+  previsto: number;
+  /** Só o que já aconteceu: a soma dos valores reais. */
+  realizado: number;
+};
+
 export function somarPorTipo(lancamentos: readonly (Valores & { tipo: TipoLancamento })[]): {
-  ganhos: number;
-  gastos: number;
+  ganhos: TotalTipo;
+  gastos: TotalTipo;
 } {
-  let ganhos = 0;
-  let gastos = 0;
+  const ganhos = { previsto: 0, realizado: 0 };
+  const gastos = { previsto: 0, realizado: 0 };
   for (const l of lancamentos) {
-    if (l.tipo === "ganho") ganhos += valorPrevisto(l);
-    else gastos += valorPrevisto(l);
+    const alvo = l.tipo === "ganho" ? ganhos : gastos;
+    alvo.previsto += valorPrevisto(l);
+    alvo.realizado += l.valor_real ?? 0;
   }
-  return { ganhos: Math.round(ganhos * 100) / 100, gastos: Math.round(gastos * 100) / 100 };
+  const arredondar = (t: TotalTipo): TotalTipo => ({
+    previsto: Math.round(t.previsto * 100) / 100,
+    realizado: Math.round(t.realizado * 100) / 100,
+  });
+  return { ganhos: arredondar(ganhos), gastos: arredondar(gastos) };
 }

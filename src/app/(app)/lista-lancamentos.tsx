@@ -43,6 +43,7 @@ import {
   resumirPendentes,
   calcularStatus,
   somarPorTipo,
+  type TotalTipo,
   diferenca,
   type Status,
 } from "@/lib/dominio/status";
@@ -231,24 +232,21 @@ export function ListaLancamentos({
         </div>
       )}
 
-      {algumFiltro && filtrados.length > 0 && (totais.ganhos > 0 || totais.gastos > 0) && (
-        <p className="-mt-2 px-1 text-xs text-muted-foreground tabular-nums" aria-live="polite">
-          Total filtrado:{" "}
-          {[
-            totais.ganhos > 0 && (
-              <span key="g" className="text-emerald-600 dark:text-emerald-400">
-                +{formatarBRL(totais.ganhos)} em ganhos
-              </span>
-            ),
-            totais.gastos > 0 && (
-              <span key="d" className="text-red-600 dark:text-red-400">
-                −{formatarBRL(totais.gastos)} em gastos
-              </span>
-            ),
-          ]
-            .filter(Boolean)
-            .flatMap((parte, i) => (i === 0 ? [parte] : [" · ", parte]))}
-        </p>
+      {algumFiltro && filtrados.length > 0 && (totais.ganhos.previsto > 0 || totais.gastos.previsto > 0) && (
+        <div className="-mt-2 flex flex-col gap-0.5 px-1 text-xs text-muted-foreground tabular-nums" aria-live="polite">
+          <span>Total filtrado</span>
+          {totais.ganhos.previsto > 0 && (
+            <LinhaTotal
+              rotulo="Ganhos"
+              sinal="+"
+              total={totais.ganhos}
+              cor="text-emerald-600 dark:text-emerald-400"
+            />
+          )}
+          {totais.gastos.previsto > 0 && (
+            <LinhaTotal rotulo="Gastos" sinal="−" total={totais.gastos} cor="text-red-600 dark:text-red-400" />
+          )}
+        </div>
       )}
 
       {lancamentos.length === 0 ? (
@@ -718,5 +716,29 @@ function ConfirmarValor({ lancamento: l, onFechar }: { lancamento: Lancamento; o
         </p>
       )}
     </DialogContent>
+  );
+}
+
+/** Uma linha do total filtrado: o que já foi (realizado) e o total esperado (previsto). */
+function LinhaTotal({
+  rotulo,
+  sinal,
+  total,
+  cor,
+}: {
+  rotulo: string;
+  sinal: "+" | "−";
+  total: TotalTipo;
+  cor: string;
+}) {
+  return (
+    <span className="flex flex-wrap items-baseline gap-x-1.5">
+      <span>{rotulo}:</span>
+      <span className={cor}>
+        {sinal}
+        {formatarBRL(total.realizado)} realizado
+      </span>
+      <span>de {formatarBRL(total.previsto)} previsto</span>
+    </span>
   );
 }

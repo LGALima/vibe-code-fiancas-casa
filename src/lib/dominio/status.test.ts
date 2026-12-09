@@ -110,7 +110,7 @@ describe("resumirPendentes", () => {
 });
 
 describe("somarPorTipo", () => {
-  test("usa o valor real quando há, senão a estimativa", () => {
+  test("previsto usa o real quando há, senão a estimativa; realizado soma só os reais", () => {
     expect(
       somarPorTipo([
         { tipo: "gasto", estimativa: 100, valor_real: 90.1 },
@@ -118,10 +118,16 @@ describe("somarPorTipo", () => {
         { tipo: "gasto", estimativa: null, valor_real: 10 },
         { tipo: "ganho", estimativa: 1000, valor_real: null },
       ]),
-    ).toEqual({ ganhos: 1000, gastos: 150.3 });
+    ).toEqual({
+      ganhos: { previsto: 1000, realizado: 0 },
+      gastos: { previsto: 150.3, realizado: 100.1 },
+    });
   });
 
   test("lista vazia", () => {
-    expect(somarPorTipo([])).toEqual({ ganhos: 0, gastos: 0 });
+    expect(somarPorTipo([])).toEqual({
+      ganhos: { previsto: 0, realizado: 0 },
+      gastos: { previsto: 0, realizado: 0 },
+    });
   });
 });
