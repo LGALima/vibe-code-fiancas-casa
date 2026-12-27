@@ -637,18 +637,29 @@ function ConfirmarValor({ lancamento: l, onFechar }: { lancamento: Lancamento; o
   const [erro, setErro] = useState<string>();
   const [salvando, iniciar] = useTransition();
   const [qual, setQual] = useState<"previsto" | "outro">("previsto");
+  // Data em que o pagamento ou recebimento aconteceu de fato (começa na prevista).
+  const [data, setData] = useState(l.data);
   const estimativa = l.estimativa ?? 0;
 
   function confirmar(valor: number, origem: "previsto" | "outro") {
     setErro(undefined);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) {
+      setErro("Informe a data em que foi pago.");
+      return;
+    }
     setQual(origem);
     iniciar(async () => {
       const { error } = await createClient()
         .from("lancamentos")
-        .update({ valor_real: valor })
+        .update(data === l.data ? { valor_real: valor } : { valor_real: valor, data })
         .eq("id", l.id);
       if (error) {
-        setErro(traduzirErroBanco(error));
+        // Sem ciclo para a nova data, o banco explica qual data faltou.
+        setErro(
+          error.code === "P0001" && error.message.startsWith("Não há ciclo")
+            ? `${error.message} Crie o ciclo antes ou escolha outra data.`
+            : traduzirErroBanco(error),
+        );
         return;
       }
       iniciar(() => {
@@ -672,8 +683,24 @@ function ConfirmarValor({ lancamento: l, onFechar }: { lancamento: Lancamento; o
     <DialogContent>
       <DialogHeader>
         <DialogTitle>Confirmar valor</DialogTitle>
-        <DialogDescription>{l.descricao}: quanto foi de verdade?</DialogDescription>
+        <DialogDescription>{l.descricao}: quanto foi e quando?</DialogDescription>
       </DialogHeader>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="data-confirmada">Data do pagamento</Label>
+        <Input
+          id="data-confirmada"
+          type="date"
+          className="h-11 w-[11rem] text-base"
+          value={data}
+          onChange={(e) => setData(e.target.value)}
+          aria-describedby="data-confirmada-ajuda"
+        />
+        <p id="data-confirmada-ajuda" className="text-xs text-muted-foreground">
+          {data === l.data
+            ? `Prevista para ${formatarData(l.data)}. Mude se foi pago em outro dia.`
+            : `Muda de ${formatarData(l.data)} para ${formatarData(data)}. Se for de outro ciclo, o lançamento passa para ele.`}
+        </p>
+      </div>
       <Button
         className="h-12 text-base"
         onClick={() => confirmar(estimativa, "previsto")}
